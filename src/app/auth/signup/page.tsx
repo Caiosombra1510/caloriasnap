@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Camera, Mail, Lock, User, Loader2, AlertCircle } from "lucide-react"
+import { Camera, Mail, Lock, User, Loader2, AlertCircle, CheckCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,21 +18,40 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [success, setSuccess] = useState(false)
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError("")
+    setSuccess(false)
 
     try {
       const result = await signUp(email, password, fullName)
       
       if (result?.user) {
+        setSuccess(true)
         toast.success("Conta criada com sucesso! Você já pode fazer login.")
-        router.push("/auth/login")
+        
+        // Redirecionar após 2 segundos
+        setTimeout(() => {
+          router.push("/auth/login")
+        }, 2000)
       }
     } catch (error: any) {
-      const errorMessage = error.message || "Erro ao criar conta. Tente novamente."
+      let errorMessage = "Erro ao criar conta. Tente novamente."
+      
+      // Mensagens de erro mais específicas
+      if (error.message?.includes("User already registered")) {
+        errorMessage = "Este email já está cadastrado. Faça login ou use outro email."
+      } else if (error.message?.includes("Password should be at least")) {
+        errorMessage = "A senha deve ter pelo menos 6 caracteres."
+      } else if (error.message?.includes("Invalid email")) {
+        errorMessage = "Email inválido. Verifique o formato do email."
+      } else if (error.message) {
+        errorMessage = error.message
+      }
+      
       setError(errorMessage)
       toast.error(errorMessage)
       console.error("Erro completo:", error)
@@ -66,6 +85,13 @@ export default function SignUpPage() {
               </div>
             )}
 
+            {success && (
+              <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-3 flex items-start gap-2">
+                <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-green-400">Conta criada com sucesso! Redirecionando para o login...</p>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="fullName" className="text-gray-300">Nome Completo</Label>
               <div className="relative">
@@ -77,6 +103,7 @@ export default function SignUpPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
+                  disabled={success}
                   className="pl-10 bg-gray-900/50 border-purple-900/30 text-white placeholder:text-gray-500"
                 />
               </div>
@@ -93,6 +120,7 @@ export default function SignUpPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  disabled={success}
                   className="pl-10 bg-gray-900/50 border-purple-900/30 text-white placeholder:text-gray-500"
                 />
               </div>
@@ -110,6 +138,7 @@ export default function SignUpPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
+                  disabled={success}
                   className="pl-10 bg-gray-900/50 border-purple-900/30 text-white placeholder:text-gray-500"
                 />
               </div>
@@ -118,13 +147,18 @@ export default function SignUpPage() {
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || success}
               className="w-full bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-700 hover:to-purple-900 text-white"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Criando conta...
+                </>
+              ) : success ? (
+                <>
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Conta criada!
                 </>
               ) : (
                 "Criar Conta"
@@ -141,7 +175,7 @@ export default function SignUpPage() {
 
           <div className="mt-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
             <p className="text-xs text-blue-400 text-center">
-              💡 Certifique-se de que suas credenciais do Supabase estão configuradas corretamente
+              💡 Dica: Use um email válido e uma senha segura de pelo menos 6 caracteres
             </p>
           </div>
         </CardContent>

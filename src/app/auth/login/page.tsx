@@ -23,19 +23,44 @@ export default function LoginPage() {
     setLoading(true)
     setError("")
 
+    console.log('Iniciando processo de login...')
+
     try {
       const result = await signIn(email, password)
       
       if (result?.user) {
+        console.log('Login bem-sucedido, redirecionando...')
         toast.success("Login realizado com sucesso!")
         router.push("/")
         router.refresh()
       }
     } catch (error: any) {
-      const errorMessage = error.message || "Erro ao fazer login. Verifique suas credenciais."
+      console.error('Erro capturado no handleLogin:', error)
+      
+      let errorMessage = "Erro ao fazer login. Verifique suas credenciais."
+      
+      // Mensagens de erro mais específicas baseadas no código de erro
+      if (error.message?.includes("Invalid login credentials") || error.message?.includes("Invalid")) {
+        errorMessage = "Email ou senha incorretos. Verifique suas credenciais e tente novamente."
+      } else if (error.message?.includes("Email not confirmed")) {
+        errorMessage = "Por favor, confirme seu email antes de fazer login. Verifique sua caixa de entrada."
+      } else if (error.message?.includes("User not found")) {
+        errorMessage = "Usuário não encontrado. Crie uma conta primeiro."
+      } else if (error.message?.includes("Too many requests")) {
+        errorMessage = "Muitas tentativas de login. Aguarde alguns minutos e tente novamente."
+      } else if (error.message?.includes("Network")) {
+        errorMessage = "Erro de conexão. Verifique sua internet e tente novamente."
+      } else if (error.message) {
+        errorMessage = error.message
+      }
+      
+      // Verificar se as credenciais do Supabase estão configuradas
+      if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+        errorMessage = "⚠️ Credenciais do Supabase não configuradas. Configure suas variáveis de ambiente."
+      }
+      
       setError(errorMessage)
       toast.error(errorMessage)
-      console.error("Erro completo:", error)
     } finally {
       setLoading(false)
     }
@@ -123,7 +148,13 @@ export default function LoginPage() {
 
           <div className="mt-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
             <p className="text-xs text-blue-400 text-center">
-              💡 Certifique-se de que suas credenciais do Supabase estão configuradas corretamente
+              💡 Dica: Certifique-se de ter criado uma conta primeiro e use as mesmas credenciais
+            </p>
+          </div>
+
+          <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+            <p className="text-xs text-yellow-400 text-center">
+              ⚠️ Abra o Console do navegador (F12) para ver logs detalhados de autenticação
             </p>
           </div>
         </CardContent>
